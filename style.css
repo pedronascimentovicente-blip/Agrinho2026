@@ -1,0 +1,197 @@
+// ==========================================
+// 1. BANCO DE DADOS DINÂMICO INTERNO
+// ==========================================
+const PROD_MEDIAS = {
+    "Soja": 3.5, "Milho": 6.0, "Trigo": 3.0, "Feijão": 1.5,
+    "Arroz": 7.5, "Cana-de-açúcar": 75.0, "Café": 1.8,
+    "Mandioca": 15.0, "Maçã": 40.0
+};
+
+const BANCO_NOTICIAS = [
+    { categoria: "Mercado", titulo: "Preço da Soja bate recorde de valorização", resumo: "Alta demanda internacional aquece as exportações no Sul do país nesta semana." },
+    { categoria: "Sustentabilidade", titulo: "Créditos de Carbono: Como lucrar no campo", resumo: "Novas diretrizes facilitam a entrada de pequenos e médios produtores rurais." },
+    { categoria: "Tecnologia", titulo: "Drones de pulverização reduzem custos em até 40%", resumo: "Estudo prático aponta economia drástica no uso direcionado de insumos foliares." },
+    { categoria: "Clima", titulo: "Frente fria avança sobre a Região Sul", resumo: "Produtores devem ficar atentos às temperaturas mínimas nas áreas serranas." }
+];
+
+const REQUISITOS_QUIZ = {
+    perguntas: [
+        { t: "Qual o seu principal foco no manejo?", o: ["Máxima produtividade com tecnologia", "Preservação e solo saudável", "Redução radical de custos operacionais"] },
+        { t: "Como você gerencia os resíduos da sua lavoura?", o: ["Uso composto orgânico e plantio direto", "Queimo ou descarto conforme a prefeitura", "Deixo cobrindo o solo de forma simples"] }
+    ],
+    perfis: [
+        { nome: "Produtor Tecnológico & Sustentável", desc: "Você equilibra perfeitamente alta performance com cuidados ambientais modernos!" },
+        { nome: "Produtor Tradicional", desc: "Seu foco está na segurança dos processos clássicos, mas há espaço para inovação sustentável." }
+    ]
+};
+
+// Instâncias de Controle do Quiz
+let etapaQuiz = 0;
+let respostasQuiz = [];
+
+// ==========================================
+// 2. INICIALIZADOR DO SISTEMA
+// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+    renderizarNoticias(BANCO_NOTICIAS);
+    inicializarQuiz();
+    configurarEventos();
+});
+
+// ==========================================
+// 3. GERENCIADOR DO RADAR DE NOTÍCIAS & BUSCA
+// ==========================================
+function renderizarNoticias(lista) {
+    const grid = document.getElementById("news-grid");
+    const msgErro = document.getElementById("no-news-msg");
+    if (!grid) return;
+
+    grid.innerHTML = "";
+    if (lista.length === 0) {
+        msgErro.innerText = "Nenhuma notícia encontrada para a sua busca.";
+        msgErro.classList.remove("hidden");
+        return;
+    }
+    msgErro.classList.add("hidden");
+
+    lista.forEach(noticia => {
+        const item = document.createElement("a");
+        item.className = "news-item reveal";
+        item.href = "#clima";
+        item.innerHTML = `
+            <div class="news-meta">${noticia.categoria}</div>
+            <div class="news-title-text">${noticia.titulo}</div>
+            <div class="news-snippet">${noticia.resumo}</div>
+        `;
+        grid.appendChild(item);
+    });
+}
+
+function filtrarNoticias(termo) {
+    const busca = termo.toLowerCase().trim();
+    const filtradas = BANCO_NOTICIAS.filter(n => 
+        n.titulo.toLowerCase().includes(busca) || 
+        n.resumo.toLowerCase().includes(busca) ||
+        n.categoria.toLowerCase().includes(busca)
+    );
+    renderizarNoticias(filtradas);
+}
+
+// ==========================================
+// 4. SISTEMA DO QUIZ DINÂMICO
+// ==========================================
+function inicializarQuiz() {
+    const container = document.getElementById("quiz-container");
+    if (!container) return;
+
+    if (etapaQuiz < REQUISITOS_QUIZ.perguntas.length) {
+        const dados = REQUISITOS_QUIZ.perguntas[etapaQuiz];
+        container.innerHTML = `
+            <div class="quiz-question">${dados.t}</div>
+            <div class="quiz-options">
+                ${dados.o.map((opcao, i) => `<button class="quiz-option-btn" onclick="responderQuiz(${i})">${opcao}</button>`).join('')}
+            </div>
+        `;
+    } else {
+        // Cálculo simples de resultado do perfil
+        const perfilFinal = respostasQuiz[0] === 1 || respostasQuiz[1] === 0 ? REQUISITOS_QUIZ.perfis[0] : REQUISITOS_QUIZ.perfis[1];
+        container.innerHTML = `
+            <div class="result-success-box" style="text-align: center; padding: 1rem;">
+                <h3 style="color: var(--primary); font-size: 1.6rem; margin-bottom: 0.5rem;">${perfilFinal.nome}</h3>
+                <p style="color: var(--text-muted);">${perfilFinal.desc}</p>
+                <button class="btn btn-primary" style="margin-top: 1.5rem;" onclick="reiniciarQuiz()">Refazer Quiz</button>
+            </div>
+        `;
+    }
+}
+
+window.responderQuiz = function(indexOpcao) {
+    respostasQuiz.push(indexOpcao);
+    etapaQuiz++;
+    inicializarQuiz();
+};
+
+window.reiniciarQuiz = function() {
+    etapaQuiz = 0;
+    respostasQuiz = [];
+    inicializarQuiz();
+};
+
+// ==========================================
+// 5. CONFIGURAÇÃO DE EVENTOS DE BOTÕES E INTERACTION
+// ==========================================
+function configurarEventos() {
+    // Inputs de Busca (Desktop & Mobile)
+    const inputBusca = document.getElementById("search-input");
+    if (inputBusca) inputBusca.addEventListener("input", (e) => filtrarNoticias(e.target.value));
+
+    const inputBuscaMobile = document.getElementById("search-input-mobile");
+    if (inputBuscaMobile) inputBuscaMobile.addEventListener("input", (e) => filtrarNoticias(e.target.value));
+
+    // Controle de Menu Hambúrguer
+    const menuToggle = document.getElementById("menu-toggle");
+    const mobileMenu = document.getElementById("mobile-menu");
+    if (menuToggle && mobileMenu) {
+        menuToggle.addEventListener("click", () => {
+            const ativo = mobileMenu.classList.toggle("active");
+            menuToggle.setAttribute("aria-expanded", ativo);
+        });
+    }
+
+    // Ação: Calculadora de Carbono
+    const btnCarbon = document.getElementById("btn-carbon");
+    if (btnCarbon) {
+        btnCarbon.addEventListener("click", () => {
+            const area = parseFloat(document.getElementById("carbon-area").value) || 0;
+            const fert = parseFloat(document.getElementById("carbon-fert").value) || 0;
+            const diesel = parseFloat(document.getElementById("carbon-diesel").value) || 0;
+
+            if (area <= 0) {
+                alert("Insira uma área plantada válida.");
+                return;
+            }
+
+            const pegadaCalculada = ((fert * 0.004) + (diesel * 0.0026)).toFixed(2);
+            
+            // Sincroniza os contadores no topo do Painel
+            document.getElementById("stat-area").innerText = area;
+            document.getElementById("stat-carbon").innerText = pegadaCalculada;
+
+            document.getElementById("carbon-result-area").innerHTML = `
+                <div class="result-success-box">
+                    <svg xmlns="http://w3.org" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 0.5rem;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    <h3 style="color: var(--primary); font-size: 1.75rem; font-weight: 800;">${pegadaCalculada} tCO₂</h3>
+                    <p style="font-size: 0.95rem; margin-top: 0.25rem;">Sua pegada ecológica foi calculada para esta safra.</p>
+                </div>
+            `;
+        });
+    }
+
+    // Ação: Preditor de Produção de Safra
+    const btnProd = document.getElementById("btn-prod");
+    if (btnProd) {
+        btnProd.addEventListener("click", () => {
+            const cultura = document.getElementById("crop-select").value;
+            const areaProd = parseFloat(document.getElementById("prod-area").value) || 0;
+
+            if (!cultura || areaProd <= 0) {
+                alert("Selecione uma cultura e digite a área pretendida.");
+                return;
+            }
+
+            const rendimentoMedio = PROD_MEDIAS[cultura];
+            const producaoTotal = (areaProd * rendimentoMedio).toFixed(1);
+
+            // Sincroniza indicador de produção superior
+            document.getElementById("stat-prod").innerText = producaoTotal;
+
+            document.getElementById("prod-result-area").innerHTML = `
+                <div class="result-success-box">
+                    <svg xmlns="http://w3.org" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 0.5rem;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    <h3 style="color: var(--accent); font-size: 1.75rem; font-weight: 800;">${producaoTotal} t</h3>
+                    <p style="font-size: 0.95rem; margin-top: 0.25rem;">Estimativa gerada com base em médias regionais (${rendimentoMedio} t/ha).</p>
+                </div>
+            `;
+        });
+    }
+}
